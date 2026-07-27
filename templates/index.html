@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snip — URL Shortener</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --bg: #0d0d0d;
+        --surface: #161616;
+        --border: #272727;
+        --accent: #6c63ff;
+        --accent-h: #5a52e0;
+        --text: #f0f0f0;
+        --muted: #888;
+        --success: #22c55e;
+        --error: #ef4444;
+        --radius: 14px;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          "Inter",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      /* ── Logo ── */
+      .logo {
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -1px;
+        margin-bottom: 8px;
+        background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .tagline {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-bottom: 48px;
+        text-align: center;
+      }
+
+      /* ── Card ── */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 40px;
+        width: 100%;
+        max-width: 560px;
+      }
+
+      /* ── Input group ── */
+      .input-group {
+        display: flex;
+        gap: 10px;
+      }
+      .input-group input {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        color: var(--text);
+        font-size: 0.95rem;
+        padding: 14px 18px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .input-group input:focus {
+        border-color: var(--accent);
+      }
+      .input-group input::placeholder {
+        color: var(--muted);
+      }
+
+      .btn {
+        background: var(--accent);
+        border: none;
+        border-radius: 10px;
+        color: #fff;
+        cursor: pointer;
+        font-size: 0.95rem;
+        font-weight: 600;
+        padding: 14px 24px;
+        transition:
+          background 0.2s,
+          transform 0.1s;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        background: var(--accent-h);
+      }
+      .btn:active {
+        transform: scale(0.97);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* ── Error ── */
+      .error-msg {
+        color: var(--error);
+        font-size: 0.85rem;
+        margin-top: 10px;
+        display: none;
+      }
+
+      /* ── Result ── */
+      #result {
+        display: none;
+        margin-top: 32px;
+        padding-top: 32px;
+        border-top: 1px solid var(--border);
+      }
+
+      .result-label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+
+      .short-link-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+      }
+      .short-link-row a {
+        flex: 1;
+        color: var(--accent);
+        font-size: 1.05rem;
+        font-weight: 600;
+        text-decoration: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .short-link-row a:hover {
+        text-decoration: underline;
+      }
+
+      .copy-btn {
+        background: var(--border);
+        border: none;
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 8px 14px;
+        transition:
+          background 0.2s,
+          color 0.2s;
+        white-space: nowrap;
+      }
+      .copy-btn:hover {
+        background: var(--accent);
+        color: #fff;
+      }
+      .copy-btn.copied {
+        background: var(--success);
+        color: #fff;
+      }
+
+      /* ── QR ── */
+      .qr-section {
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .qr-wrapper {
+        background: #fff;
+        border-radius: 12px;
+        padding: 12px;
+        display: inline-flex;
+      }
+      .qr-wrapper img {
+        display: block;
+        width: 180px;
+        height: 180px;
+      }
+
+      .download-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 0.82rem;
+        padding: 8px 18px;
+        transition:
+          border-color 0.2s,
+          color 0.2s;
+        text-decoration: none;
+      }
+      .download-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      /* ── Spinner ── */
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.6s linear infinite;
+        display: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ── Footer ── */
+      footer {
+        color: var(--muted);
+        font-size: 0.78rem;
+        margin-top: 40px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="logo">snip.</div>
+    <p class="tagline">Cepat. Gratis. Langsung dapat QR Code.</p>
+
+    <div class="card">
+      <!-- Input -->
+      <div class="input-group">
+        <input
+          id="urlInput"
+          type="url"
+          placeholder="Paste URL panjang kamu di sini..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="btn" id="shortenBtn" onclick="shorten()">
+          <span id="btnText">Shorten</span>
+          <span class="spinner" id="spinner"></span>
+        </button>
+      </div>
+      <p class="error-msg" id="errorMsg"></p>
+
+      <!-- Result -->
+      <div id="result">
+        <p class="result-label">Link Pendek Kamu</p>
+        <div class="short-link-row">
+          <a id="shortLink" href="#" target="_blank" rel="noopener"></a>
+          <button class="copy-btn" id="copyBtn" onclick="copyLink()">
+            Copy
+          </button>
+        </div>
+
+        <div class="qr-section">
+          <div class="qr-wrapper">
+            <img id="qrImg" src="" alt="QR Code" />
+          </div>
+          <a id="downloadBtn" class="download-btn" download>⬇ Download QR</a>
+        </div>
+      </div>
+    </div>
+
+    <footer>Built with Go &amp; ❤️ — No tracking, no limits.</footer>
+
+    <script>
+      const input = document.getElementById("urlInput");
+      const errorMsg = document.getElementById("errorMsg");
+      const result = document.getElementById("result");
+      const shortLink = document.getElementById("shortLink");
+      const copyBtn = document.getElementById("copyBtn");
+      const qrImg = document.getElementById("qrImg");
+      const dlBtn = document.getElementById("downloadBtn");
+      const shortenBtn = document.getElementById("shortenBtn");
+      const spinner = document.getElementById("spinner");
+      const btnText = document.getElementById("btnText");
+
+      // Allow Enter key
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") shorten();
+      });
+
+      async function shorten() {
+        const url = input.value.trim();
+        hideError();
+
+        if (!url) {
+          showError("URL tidak boleh kosong.");
+          return;
+        }
+
+        setLoading(true);
+
+        try {
+          const res = await fetch("/shorten", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            showError(data.error || "Terjadi kesalahan. Coba lagi.");
+            return;
+          }
+
+          // Populate result
+          shortLink.href = data.short_url;
+          shortLink.textContent = data.short_url;
+          qrImg.src = data.qr_base64;
+          dlBtn.href = data.qr_base64;
+          dlBtn.download = `qr-${data.short_code}.png`;
+
+          result.style.display = "block";
+          result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+          copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("copied");
+        } catch (err) {
+          showError("Gagal terhubung ke server.");
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function copyLink() {
+        navigator.clipboard.writeText(shortLink.href).then(() => {
+          copyBtn.textContent = "Copied! ✓";
+          copyBtn.classList.add("copied");
+          setTimeout(() => {
+            copyBtn.textContent = "Copy";
+            copyBtn.classList.remove("copied");
+          }, 2000);
+        });
+      }
+
+      function showError(msg) {
+        errorMsg.textContent = msg;
+        errorMsg.style.display = "block";
+      }
+
+      function hideError() {
+        errorMsg.style.display = "none";
+      }
+
+      function setLoading(on) {
+        shortenBtn.disabled = on;
+        spinner.style.display = on ? "block" : "none";
+        btnText.style.display = on ? "none" : "inline";
+      }
+    </script>
+  </body>
+</html>
